@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crousty Game - Rillieux | Poulet Croustillant Halal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&family=Orbitron:wght@900&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    #cursor-glow {
+      position: fixed; pointer-events: none; z-index: 9999;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(166,74,201,0.3) 0%, rgba(166,74,201,0.08) 40%, transparent 70%);
+      transform: translate(-50%, -50%);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Space Mono', monospace;
+      background: #0D0D1A;
+      color: #EDE3D9;
+      overflow-x: hidden;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: #FF4FD8; }
+
+    /* ---- PIXEL TEXT SHARED ---- */
+      font-family: 'Press Start 2P', cursive;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .pixel-outline {
+      color: #EDE3D9;
+      text-shadow:
+        -3px -3px 0 #7B1FA2,
+         3px -3px 0 #7B1FA2,
+        -3px  3px 0 #7B1FA2,
+         3px  3px 0 #7B1FA2;
+    }
+    .pixel-glow {
+      text-shadow:
+        -3px -3px 0 #7B1FA2,
+         3px -3px 0 #7B1FA2,
+        -3px  3px 0 #7B1FA2,
+         3px  3px 0 #7B1FA2,
+         0 0 20px rgba(255,79,216,0.3);
+    }
+
+    /* ---- NAV ---- */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      padding: 16px 50px;
+      display: flex; justify-content: space-between; align-items: center;
+      transition: all 0.4s;
+    }
+    nav.scrolled {
+      background: rgba(13,13,26,0.95);
+      backdrop-filter: blur(12px);
+      padding: 10px 50px;
+    }
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .logo img { display: block; height: 42px; width: auto; filter: drop-shadow(0 0 10px rgba(255,79,216,0.15)); }
+    .nav-links { display: flex; gap: 24px; list-style: none; align-items: center; }
+    .nav-links a {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 9px;
+      color: #bbb; text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: color 0.3s;
+    }
+    .nav-links a:hover { color: #FF4FD8; text-shadow: 0 0 10px rgba(255,79,216,0.3); }
+    .nav-cta {
+      background: linear-gradient(135deg, #A64AC9, #FF66CC);
+      color: #0D0D1A !important;
+      padding: 10px 20px;
+      border: 3px solid #7B1FA2;
+      outline: 3px solid #FF4FD8;
+      outline-offset: 0;
+      position: relative; overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+      animation: pulseGlow 2.5s ease-in-out infinite;
+    }
+    .nav-cta::after {
+      content: ''; position: absolute; top: 50%; left: 50%;
+      width: 0; height: 0; border-radius: 50%;
+      transform: translate(-50%,-50%);
+      transition: width 0.5s, height 0.5s, opacity 0.3s;
+      background: rgba(255,255,255,0.12);
+      opacity: 0; pointer-events: none;
+    }
+    .nav-cta:hover::after { width: 300px; height: 300px; opacity: 1; }
+    .nav-cta:hover {
+      background: linear-gradient(135deg, #FF66CC, #FF4FD8) !important;
+      color: #0D0D1A !important;
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(166,74,201,0.4), 0 0 60px rgba(255,79,216,0.2);
+      animation: none;
+    }
+
+    .burger { display: none; flex-direction: column; cursor: pointer; gap: 5px; z-index: 1001; }
+    .burger span { width: 24px; height: 3px; background: #EDE3D9; transition: 0.3s; image-rendering: pixelated; }
+
+    /* ---- HERO ---- */
+    .hero {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      background: linear-gradient(160deg, #0D0D1A 0%, #1A0D2D 40%, #0D0D1A 70%);
+      overflow: hidden;
+      perspective: 1200px;
+    }
+    .hero-3d-bg {
+      position: absolute; inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transform-style: preserve-3d;
+    }
+    .hero-3d-bg .grid-layer {
+      position: absolute;
+      inset: -100%;
+      background-image:
+        linear-gradient(rgba(166,74,201,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(166,74,201,0.04) 1px, transparent 1px);
+      background-size: 50px 50px;
+      transform: rotateX(65deg) translateZ(-300px);
+      animation: gridScroll 10s linear infinite;
+      transition: transform 0.15s ease-out;
+    }
+    @keyframes gridScroll {
+      0% { transform: rotateX(65deg) translateZ(-300px) translateY(0); }
+      100% { transform: rotateX(65deg) translateZ(-300px) translateY(50px); }
+    }
+    .hero-3d-bg .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.12;
+      animation: orbFloat 7s ease-in-out infinite alternate;
+    }
+    .hero-3d-bg .orb1 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, #A64AC9, transparent);
+      top: 5%; left: 5%;
+    }
+    .hero-3d-bg .orb2 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, #FF4FD8, transparent);
+      bottom: 10%; right: 10%;
+      animation-delay: -2.5s;
+    }
+    .hero-3d-bg .orb3 {
+      width: 250px; height: 250px;
+      background: radial-gradient(circle, #FF66CC, transparent);
+      top: 40%; left: 60%;
+      animation-delay: -5s;
+    }
+    @keyframes orbFloat {
+      0% { transform: translateZ(-80px) scale(0.9); }
+      100% { transform: translateZ(80px) scale(1.1); }
+    }
+    .hero-particles {
+      position: absolute; inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .mouse-particles {
+      position: absolute; inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .particle {
+      position: absolute;
+      width: 4px; height: 4px;
+      background: #FF4FD8;
+      opacity: 0;
+      image-rendering: pixelated;
+      border-radius: 0;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 8px;
+      background: rgba(255,79,216,0.08);
+      border: 2px solid rgba(255,79,216,0.2);
+      padding: 10px 20px;
+      color: #FF4FD8;
+      margin-bottom: 40px;
+      animation: fadeInDown 0.8s ease;
+      image-rendering: pixelated;
+    }
+    .hero-badge .icon { display: inline-block; image-rendering: pixelated; filter: drop-shadow(-1px -1px 0 rgba(123,31,162,0.3)) drop-shadow(1px -1px 0 rgba(123,31,162,0.3)) drop-shadow(-1px 1px 0 rgba(123,31,162,0.3)) drop-shadow(1px 1px 0 rgba(123,31,162,0.3)); }
+
+    .hero-content { position: relative; z-index: 3; text-align: center; padding: 0 20px; max-width: 800px; }
+
+    /* ---- LOGO BLOCK (HERO) ---- */
+    .hero-logo-block {
+      display: inline-block;
+      padding: 0;
+      animation: fadeInUp 0.8s ease 0.2s both, pulseGlow 4s ease-in-out infinite;
+      max-width: 90vw;
+    }
+    .hero-logo-block img {
+      display: block;
+      max-width: 500px;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 0 20px rgba(255,79,216,0.12));
+    }
+
+    .hero-rating {
+      display: inline-flex; align-items: center; gap: 14px;
+      background: rgba(0,0,0,0.4);
+      border: 2px solid rgba(255,79,216,0.15);
+      padding: 12px 24px;
+      margin-top: 40px;
+      animation: fadeInUp 0.8s ease 0.5s both;
+    }
+    .hero-rating .big {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 20px; color: #FF4FD8;
+      text-shadow: 0 0 15px rgba(255,79,216,0.4);
+    }
+    .hero-rating .stars { color: #FF66CC; font-size: 14px; letter-spacing: 4px; }
+    .hero-rating .label { font-family: 'Press Start 2P', cursive; font-size: 7px; color: #999; }
+    .hero p {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(13px, 1.4vw, 16px);
+      color: #999;
+      line-height: 1.8;
+      margin: 20px auto 0;
+      max-width: 600px;
+      animation: fadeInUp 0.8s ease 0.6s both;
+    }
+    .hero-actions {
+      display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+      margin-top: 36px;
+      animation: fadeInUp 0.8s ease 0.8s both;
+    }
+    .btn {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 28px;
+      text-transform: uppercase;
+      text-decoration: none; cursor: pointer;
+      border: none;
+      letter-spacing: 0.5px;
+      position: relative; overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 1;
+    }
+    .btn::before {
+      content: ''; position: absolute; inset: 0;
+      opacity: 0; transition: opacity 0.3s;
+      z-index: -1;
+    }
+    .btn::after {
+      content: ''; position: absolute; top: 50%; left: 50%;
+      width: 0; height: 0;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: width 0.5s, height 0.5s, opacity 0.3s;
+      background: rgba(255,255,255,0.08);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .btn:hover::after { width: 300px; height: 300px; opacity: 1; }
+    .btn-primary {
+      background: linear-gradient(135deg, #A64AC9, #FF66CC);
+      color: #0D0D1A;
+      border: 3px solid #7B1FA2;
+      outline: 3px solid #FF4FD8;
+      outline-offset: 0;
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
+      animation: pulseGlow 3s ease-in-out infinite;
+    }
+    .btn-primary:hover {
+      transform: translate(-2px,-2px) scale(1.03);
+      box-shadow: 8px 8px 0 rgba(0,0,0,0.3), 0 0 30px rgba(166,74,201,0.3);
+      outline-color: #FF66CC;
+      border-color: #A64AC9;
+      animation: none;
+    }
+    .btn-outline {
+      background: transparent; color: #EDE3D9;
+      border: 3px solid #7B1FA2;
+      outline: 3px solid transparent;
+      outline-offset: 0;
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
+    }
+    .btn-outline:hover {
+      border-color: #FF4FD8;
+      outline-color: rgba(255,79,216,0.3);
+      transform: translate(-2px,-2px) scale(1.03);
+      box-shadow: 8px 8px 0 rgba(0,0,0,0.3), 0 0 20px rgba(255,79,216,0.15);
+      color: #fff;
+    }
+
+    .scroll-indicator {
+      position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 7px; color: #555;
+      animation: bounce 2s infinite;
+    }
+    .scroll-indicator .line { width: 2px; height: 30px; background: #FF4FD8; }
+    @keyframes bounce { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(8px); } }
+    @keyframes fadeInUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeInDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 20px rgba(166,74,201,0.3), 4px 4px 0 rgba(0,0,0,0.3); } 50% { box-shadow: 0 0 40px rgba(166,74,201,0.7), 0 0 80px rgba(255,79,216,0.3), 4px 4px 0 rgba(0,0,0,0.3); } }
+    @keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+    @keyframes shimmer { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
+    @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+    @keyframes scalePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @keyframes neonFlicker { 0%,100% { text-shadow: 0 0 10px #A64AC9, 0 0 20px #A64AC9, 0 0 40px #FF4FD8; } 50% { text-shadow: 0 0 5px #A64AC9, 0 0 10px #A64AC9, 0 0 20px #FF4FD8; } }
+    @keyframes slideInLeft { from { opacity:0; transform:translateX(-40px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes slideInRight { from { opacity:0; transform:translateX(40px); } to { opacity:1; transform:translateX(0); } }
+
+    /* ---- SECTIONS COMMON ---- */
+    section { padding: 100px 50px; max-width: 1200px; margin: 0 auto; }
+    .section-tag {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 8px;
+      display: inline-block;
+      border: 2px solid rgba(255,79,216,0.15);
+      padding: 8px 16px;
+      color: #FF4FD8;
+      margin-bottom: 16px;
+      image-rendering: pixelated;
+    }
+    .section-tag .icon, .pres-feat .icon, .why-card .icon, .concept-card .icon, .menu-card .emoji, .variant-card .icon, .info-row .icon, .logo-detail-card .icon, .galerie-item, .review-stars, .hero-rating .stars {
+      image-rendering: pixelated;
+    }
+    .section-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: clamp(28px, 4vw, 48px);
+      letter-spacing: 2px;
+      line-height: 1.2;
+      color: #EDE3D9;
+      text-shadow:
+        -3px -3px 0 #7B1FA2,
+         3px -3px 0 #7B1FA2,
+        -3px  3px 0 #7B1FA2,
+         3px  3px 0 #7B1FA2;
+    }
+    .section-title span { color: #FF66CC; text-shadow: -3px -3px 0 #7B1FA2, 3px -3px 0 #7B1FA2, -3px 3px 0 #7B1FA2, 3px 3px 0 #7B1FA2, 0 0 20px rgba(255,102,204,0.3); animation: neonFlicker 3s ease-in-out infinite; }
+    .section-desc {
+      font-family: 'Space Mono', monospace;
+      color: #999; font-size: 15px; line-height: 1.8;
+      margin-top: 16px; max-width: 650px;
+    }
+    .section-desc.large { font-size: 16px; max-width: 750px; }
+
+    /* ---- PRESENTATION ---- */
+    #presentation {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+    .pres-visual {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 1/1;
+      background: linear-gradient(145deg, #1A0D2D, #0D0D1A);
+      display: flex; align-items: center; justify-content: center;
+      border: 3px solid #7B1FA2;
+      outline: 3px solid rgba(255,79,216,0.15);
+      outline-offset: 0;
+    }
+    .pres-visual img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      opacity: 0.85;
+    }
+    .pres-visual .overlay-grad {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, transparent 40%, #0D0D1A 90%);
+      pointer-events: none;
+    }
+    .pres-visual .badge-container {
+      position: absolute;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .pres-badge {
+      background: rgba(13,13,26,0.9);
+      border: 2px solid rgba(255,79,216,0.15);
+      padding: 12px 20px;
+      display: flex; align-items: center; gap: 12px;
+      animation: fadeInUp 0.6s ease both;
+    }
+    .pres-badge:nth-child(1) { animation-delay: 0.2s; }
+    .pres-badge:nth-child(2) { animation-delay: 0.4s; }
+    .pres-badge .n { font-family: 'Press Start 2P', cursive; font-size: 20px; color: #FF4FD8; line-height: 1; }
+    .pres-badge .l { font-family: 'Press Start 2P', cursive; font-size: 6px; color: #999; line-height: 1.4; }
+    .pres-features { display: flex; flex-direction: column; gap: 16px; margin-top: 28px; }
+    .pres-feat {
+      display: flex; gap: 16px; align-items: flex-start;
+      background: rgba(255,255,255,0.02);
+      padding: 20px;
+      border: 2px solid rgba(255,255,255,0.03);
+      transition: all 0.3s;
+    }
+    .pres-feat:hover { background: rgba(255,79,216,0.04); border-color: rgba(255,79,216,0.1); }
+    .pres-feat .icon { font-size: 22px; width: 36px; text-align: center; image-rendering: pixelated; filter: drop-shadow(-1px -1px 0 rgba(123,31,162,0.2)) drop-shadow(1px -1px 0 rgba(123,31,162,0.2)) drop-shadow(-1px 1px 0 rgba(123,31,162,0.2)) drop-shadow(1px 1px 0 rgba(123,31,162,0.2)); }
+    .pres-feat h4 { font-family: 'Press Start 2P', cursive; font-size: 9px; color: #EDE3D9; }
+    .pres-feat p { font-family: 'Space Mono', monospace; font-size: 13px; color: #888; margin-top: 6px; line-height: 1.6; }
+
+    /* ---- CONCEPT ---- */
+    #concept { text-align: center; }
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 50px;
+    }
+    .concept-card {
+      background: linear-gradient(160deg, #111, #0F0F1A);
+      border: 2px solid rgba(255,255,255,0.04);
+      padding: 36px 28px;
+      transition: all 0.4s; position: relative; overflow: hidden;
+    }
+    .concept-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px; background: linear-gradient(90deg, #FF4FD8, transparent);
+      transform: scaleX(0); transform-origin: left; transition: transform 0.5s;
+    }
+    .concept-card:hover::before { transform: scaleX(1); }
+    .concept-card:hover { transform: translateY(-4px); border-color: rgba(255,79,216,0.12); }
+    .concept-card .icon { font-size: 42px; display: block; margin-bottom: 16px; image-rendering: pixelated; filter: drop-shadow(-1px -1px 0 rgba(123,31,162,0.2)) drop-shadow(1px -1px 0 rgba(123,31,162,0.2)) drop-shadow(-1px 1px 0 rgba(123,31,162,0.2)) drop-shadow(1px 1px 0 rgba(123,31,162,0.2)); }
+    .concept-card h3 { font-family: 'Press Start 2P', cursive; font-size: 11px; letter-spacing: 0.5px; color: #EDE3D9; }
+    .concept-card p { font-family: 'Space Mono', monospace; color: #888; font-size: 13px; line-height: 1.7; margin-top: 12px; }
+
+    /* ---- MENU ---- */
+    #menu { text-align: center; }
+    .menu-intro { margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; text-align: left; }
+    .menu-card {
+      background: linear-gradient(160deg, #111, #0F0F1A);
+      border: 2px solid rgba(255,255,255,0.04);
+      padding: 32px;
+      transition: all 0.4s; position: relative; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .menu-card:nth-child(1) { animation-delay: 0s; }
+    .menu-card:nth-child(2) { animation-delay: 0.1s; }
+    .menu-card:nth-child(3) { animation-delay: 0.2s; }
+    .menu-card:nth-child(4) { animation-delay: 0.3s; }
+    .variant-card:nth-child(1) { animation-delay: 0.4s; }
+    .variant-card:nth-child(2) { animation-delay: 0.5s; }
+    .variant-card:nth-child(3) { animation-delay: 0.6s; }
+    .variant-card:nth-child(4) { animation-delay: 0.7s; }
+    .variant-card:nth-child(5) { animation-delay: 0.8s; }
+    .menu-card::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(circle at 100% 0%, rgba(255,79,216,0.03), transparent 60%);
+      pointer-events: none;
+    }
+    .menu-card:hover { transform: translateY(-6px); border-color: rgba(255,79,216,0.2); box-shadow: 0 12px 40px rgba(166,74,201,0.15); }
+    .menu-card-img {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      margin-bottom: 16px;
+      border: 2px solid rgba(255,79,216,0.08);
+    }
+    .menu-popular {
+      position: absolute; top: 14px; right: 14px;
+      background: linear-gradient(135deg, #A64AC9, #FF66CC);
+      color: #0D0D1A;
+      padding: 6px 14px;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 7px;
+      border: 2px solid #7B1FA2;
+      z-index: 2;
+    }
+    .menu-card .emoji { font-size: 38px; display: block; margin-bottom: 14px; image-rendering: pixelated; filter: drop-shadow(-1px -1px 0 rgba(123,31,162,0.2)) drop-shadow(1px -1px 0 rgba(123,31,162,0.2)) drop-shadow(-1px 1px 0 rgba(123,31,162,0.2)) drop-shadow(1px 1px 0 rgba(123,31,162,0.2)); }
+    .menu-card h3 { font-family: 'Press Start 2P', cursive; font-size: 11px; color: #EDE3D9; letter-spacing: 0.5px; }
+    .menu-card .price {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 18px; color: #FF4FD8; margin: 12px 0;
+      text-shadow: 0 0 12px rgba(255,79,216,0.3);
+    }
+    .menu-card .price small { font-family: 'Press Start 2P', cursive; font-size: 10px; color: #666; }
+    .menu-card p { font-family: 'Space Mono', monospace; color: #999; font-size: 13px; line-height: 1.7; }
+    .menu-tags { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .menu-tags span {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 7px;
+      background: rgba(255,79,216,0.08);
+      border: 1px solid rgba(255,79,216,0.15);
+      color: #FF4FD8;
+      padding: 5px 12px;
+    }
+
+    .menu-variants {
+      margin-top: 36px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      text-align: left;
+    }
+    .variant-card {
+      background: rgba(255,255,255,0.02);
+      border: 2px solid rgba(255,255,255,0.04);
+      padding: 0;
+      display: flex; align-items: stretch;
+      transition: all 0.3s;
+      overflow: hidden;
+    }
+    .variant-card:hover { border-color: rgba(255,79,216,0.12); background: rgba(255,79,216,0.03); }
+    .variant-card img {
+      width: 100px;
+      min-height: 80px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .variant-card .text {
+      padding: 14px 18px;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .variant-card h4 { font-family: 'Press Start 2P', cursive; font-size: 8px; color: #EDE3D9; }
+    .variant-card p { font-family: 'Space Mono', monospace; font-size: 12px; color: #888; margin-top: 4px; }
+
+    /* ---- REVIEWS ---- */
+    #reviews { text-align: center; }
+    .reviews-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px; margin-top: 50px;
+      text-align: left;
+    }
+    .review-card {
+      background: linear-gradient(160deg, #111, #0F0F1A);
+      border: 2px solid rgba(255,255,255,0.04);
+      padding: 28px;
+      transition: all 0.3s;
+    }
+    .review-card:hover { transform: translateY(-4px); border-color: rgba(255,79,216,0.1); }
+    .review-stars { color: #FF66CC; font-size: 14px; letter-spacing: 3px; text-shadow: 0 0 6px rgba(255,102,204,0.3); image-rendering: pixelated; filter: drop-shadow(-1px -1px 0 rgba(123,31,162,0.15)) drop-shadow(1px -1px 0 rgba(123,31,162,0.15)) drop-shadow(-1px 1px 0 rgba(123,31,162,0.15)) drop-shadow(1px 1px 0 rgba(123,31,162,0.15)); }
+    .review-card blockquote { font-family: 'Space Mono', monospace; color: #bbb; font-size: 13px; line-height: 1.8; margin: 12px 0; }
+    .review-author { font-family: 'Press Start 2P', cursive; font-size: 7px; color: #666; }
+
+    .review-summary {
+      display: inline-flex; align-items: center; gap: 20px;
+      margin-top: 30px; padding: 16px 32px;
+      background: rgba(255,79,216,0.04);
+      border: 2px solid rgba(255,79,216,0.1);
+    }
+    .review-summary .num { font-family: 'Press Start 2P', cursive; font-size: 24px; color: #FF4FD8; }
+    .review-summary .detail { font-family: 'Space Mono', monospace; font-size: 12px; color: #999; }
+    .review-summary .detail .stars { color: #FF66CC; letter-spacing: 3px; }
+    .review-summary .tags { display: flex; gap: 12px; font-family: 'Press Start 2P', cursive; font-size: 6px; color: #aaa; flex-wrap: wrap; }
+
+    /* ---- WHY ---- */
+    #why { text-align: center; }
+    .why-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-top: 50px;
+      text-align: left;
+    }
+    .why-card {
+      background: linear-gradient(160deg, #111, #0F0F1A);
+      border: 2px solid rgba(255,255,255,0.04);
+      padding: 28px;
+      transition: all 0.3s;
+    }
+    .why-card:hover { transform: translateY(-4px); border-color: rgba(255,79,216,0.1); }
+    .why-card .icon { font-size: 30px; display: block; margin-bottom: 12px; image-rendering: pixelated; filter: drop-shadow(-1px -1px 0 rgba(123,31,162,0.2)) drop-shadow(1px -1px 0 rgba(123,31,162,0.2)) drop-shadow(-1px 1px 0 rgba(123,31,162,0.2)) drop-shadow(1px 1px 0 rgba(123,31,162,0.2)); }
+    .why-card h4 { font-family: 'Press Start 2P', cursive; font-size: 9px; color: #EDE3D9; }
+    .why-card p { font-family: 'Space Mono', monospace; color: #888; font-size: 13px; line-height: 1.6; margin-top: 8px; }
+
+    /* ---- INFOS ---- */
+    #infos { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+    .info-card {
+      background: linear-gradient(160deg, #111, #0F0F1A);
+      border: 2px solid rgba(255,255,255,0.04);
+      padding: 36px;
+    }
+    .info-card h3 { font-family: 'Press Start 2P', cursive; font-size: 12px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; color: #EDE3D9; }
+    .info-row { display: flex; gap: 14px; margin-bottom: 16px; align-items: flex-start; }
+    .info-row .icon { font-size: 16px; width: 26px; text-align: center; image-rendering: pixelated; filter: drop-shadow(-1px -1px 0 rgba(123,31,162,0.2)) drop-shadow(1px -1px 0 rgba(123,31,162,0.2)) drop-shadow(-1px 1px 0 rgba(123,31,162,0.2)) drop-shadow(1px 1px 0 rgba(123,31,162,0.2)); }
+    .info-row .text { font-family: 'Space Mono', monospace; color: #999; font-size: 13px; line-height: 1.6; }
+    .info-row .text strong { color: #EDE3D9; }
+    .hours-grid { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; margin-top: 12px; }
+    .hours-grid .day { font-family: 'Press Start 2P', cursive; font-size: 7px; color: #888; }
+    .hours-grid .time { font-family: 'Space Mono', monospace; color: #FF4FD8; font-weight: 700; font-size: 13px; text-align: right; }
+    .info-badge {
+      display: inline-block;
+      margin-top: 16px; padding: 10px 18px;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 7px;
+      background: rgba(255,79,216,0.06);
+      border: 2px solid rgba(255,79,216,0.1);
+      color: #FF4FD8;
+    }
+
+    /* ---- MAP ---- */
+    .map-section { padding: 0 50px 100px; max-width: 1200px; margin: 0 auto; }
+    .map-container {
+      overflow: hidden;
+      border: 3px solid #7B1FA2;
+      outline: 3px solid rgba(255,79,216,0.1);
+      outline-offset: 0;
+      aspect-ratio: 2/1;
+      background: #111;
+    }
+    .map-container iframe {
+      width: 100%; height: 100%;
+      border: 0;
+      filter: invert(0.9) hue-rotate(180deg) saturate(0.5);
+    }
+
+    /* ---- GALERIE ---- */
+    #galerie { text-align: center; }
+    .galerie-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 40px;
+    }
+    .galerie-item {
+      aspect-ratio: 1;
+      background: linear-gradient(145deg, #1A0D2D, #111);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 42px;
+      border: 2px solid rgba(255,255,255,0.04);
+      transition: all 0.3s;
+      position: relative; overflow: hidden;
+    }
+    .galerie-item:hover { transform: scale(1.03); border-color: rgba(255,79,216,0.15); }
+    .galerie-item img {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform 0.4s;
+    }
+    .galerie-item:hover img { transform: scale(1.08); }
+    .galerie-item .overlay {
+      position: absolute; inset: 0;
+      background: rgba(13,13,26,0.6);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 8px; color: #EDE3D9;
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .galerie-item:hover .overlay { opacity: 1; }
+
+    /* ---- CTA ---- */
+    .cta-section {
+      text-align: center;
+      background: linear-gradient(160deg, #1A0D2D, #0D0D1A);
+      padding: 70px 40px;
+      margin: 0 50px 80px;
+      position: relative; overflow: hidden;
+      border: 3px solid #7B1FA2;
+      outline: 3px solid rgba(255,79,216,0.1);
+      outline-offset: 0;
+      animation: pulseGlow 4s ease-in-out infinite;
+    }
+    .cta-section::before {
+      content: ''; position: absolute;
+      top: -50%; left: -50%; width: 200%; height: 200%;
+      background: radial-gradient(circle at 50% 50%, rgba(166,74,201,0.04), transparent 50%);
+    }
+    .cta-section h2 { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: clamp(24px, 3.5vw, 42px); position: relative; color: #EDE3D9; text-shadow: -3px -3px 0 #7B1FA2, 3px -3px 0 #7B1FA2, -3px 3px 0 #7B1FA2, 3px 3px 0 #7B1FA2; }
+    .cta-section h2 span { color: #FF66CC; text-shadow: -3px -3px 0 #7B1FA2, 3px -3px 0 #7B1FA2, -3px 3px 0 #7B1FA2, 3px 3px 0 #7B1FA2, 0 0 20px rgba(255,102,204,0.3); }
+    .cta-section p { font-family: 'Space Mono', monospace; color: #888; margin: 14px 0 28px; font-size: 14px; position: relative; }
+    .cta-section .btn { position: relative; }
+
+    .cta-floating { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+    .cta-floating .cf { position: absolute; font-size: 24px; opacity: 0.15; animation: floatY 5s ease-in-out infinite; }
+    .cf1 { top: 10%; left: 5%; animation-delay: 0s; }
+    .cf2 { top: 15%; right: 8%; animation-delay: 0.8s; }
+    .cf3 { bottom: 20%; left: 10%; animation-delay: 1.6s; }
+    .cf4 { bottom: 25%; right: 5%; animation-delay: 0.4s; font-size: 20px; }
+    .cf5 { top: 60%; left: 3%; animation-delay: 1.2s; font-size: 20px; }
+    .cf6 { top: 55%; right: 3%; animation-delay: 2s; font-size: 22px; }
+
+    /* ---- FOOTER ---- */
+    footer {
+      text-align: center;
+      padding: 36px 50px;
+      border-top: 2px solid rgba(255,255,255,0.04);
+      color: #555;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      line-height: 1.8;
+    }
+    footer a { color: #FF4FD8; text-decoration: none; }
+
+    /* ---- FLOATING ---- */
+    .float-cta {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      z-index: 999;
+      display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+    }
+    .float-cta .uber {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 8px;
+      display: flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, #A64AC9, #FF66CC);
+      color: #0D0D1A; padding: 12px 20px;
+      text-decoration: none;
+      border: 3px solid #7B1FA2;
+      outline: 3px solid #FF4FD8;
+      outline-offset: 0;
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+      position: relative; overflow: hidden;
+      animation: pulseGlow 2.5s ease-in-out infinite;
+    }
+    .float-cta .uber::after {
+      content: ''; position: absolute; top: 50%; left: 50%;
+      width: 0; height: 0; border-radius: 50%;
+      transform: translate(-50%,-50%);
+      transition: width 0.5s, height 0.5s, opacity 0.3s;
+      background: rgba(255,255,255,0.12);
+      opacity: 0; pointer-events: none;
+    }
+    .float-cta .uber:hover::after { width: 300px; height: 300px; opacity: 1; }
+    .float-cta .uber:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 30px rgba(166,74,201,0.4), 0 0 60px rgba(255,79,216,0.2);
+      animation: none;
+    }
+    .float-cta .scroll-top {
+      width: 44px; height: 44px;
+      background: rgba(20,20,20,0.9);
+      backdrop-filter: blur(8px);
+      border: 2px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; justify-content: center;
+      text-decoration: none; color: #FF4FD8; font-size: 18px;
+      transition: all 0.3s;
+    }
+    .float-cta .scroll-top:hover { background: #FF4FD8; color: #0D0D1A; }
+
+    /* ---- RESPONSIVE ---- */
+    @media (max-width: 1024px) {
+      .galerie-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 900px) {
+      #presentation, #infos { grid-template-columns: 1fr; }
+      .concept-grid { grid-template-columns: 1fr; }
+      section { padding: 60px 20px; }
+      nav { padding: 12px 20px; }
+      nav.scrolled { padding: 8px 20px; }
+      .nav-links {
+        display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(13,13,26,0.98); flex-direction: column;
+        align-items: center; justify-content: center; gap: 30px;
+      }
+      .nav-links.open { display: flex; }
+      .nav-links a { font-size: 14px; }
+      .burger { display: flex; }
+      .burger.open span:nth-child(1) { transform: rotate(45deg) translate(5px,6px); }
+      .burger.open span:nth-child(2) { opacity: 0; }
+      .burger.open span:nth-child(3) { transform: rotate(-45deg) translate(5px,-6px); }
+      .cta-section { margin: 0 20px 60px; padding: 50px 20px; }
+      .map-section { padding: 0 20px 60px; }
+      .map-container { aspect-ratio: 1/1; }
+      .hero-logo-block { padding: 0; }
+      .pres-visual { min-height: 260px; }
+      .review-summary { flex-direction: column; padding: 20px; gap: 12px; }
+      
+      footer { padding: 24px 20px; }
+      .float-cta { bottom: 16px; right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="cursor-glow"></div>
+
+  <!-- NAV -->
+  <nav id="navbar">
+    <div class="logo"><img src="crousty-logo.svg" alt="Crousty Game" style="height:42px;width:auto;"></div>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#presentation">Présentation</a></li>
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#reviews">Avis</a></li>
+      <li><a href="#infos">Infos</a></li>
+      <li><a href="#galerie">Galerie</a></li>
+      <li><a href="#commander" class="nav-cta">Commander</a></li>
+    </ul>
+    <div class="burger" id="burger">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero-3d-bg">
+      <div class="grid-layer"></div>
+      <div class="orb orb1"></div>
+      <div class="orb orb2"></div>
+      <div class="orb orb3"></div>
+    </div>
+    <canvas class="hero-particles" id="particleCanvas"></canvas>
+    <canvas class="mouse-particles" id="mouseParticles"></canvas>
+    <div class="hero-content">
+      <div class="hero-badge">📍 62 Avenue de l'Europe, 69140 Rillieux-la-Pape</div>
+      <div class="hero-logo-block">
+        <img src="crousty-logo.svg" alt="Crousty Game">
+      </div>
+      <div class="hero-rating">
+        <span class="big">4,4</span>
+        <span class="stars">★★★★★</span>
+        <span class="label">470+ avis • Halal • Ouvert</span>
+      </div>
+      <p>Restaurant de fast-food halal spécialisé dans le poulet croustillant. Fusion unique de saveurs tex-mex, africaines et street-food modernes. Ouvert 7j/7 de 11h15 à 23h00.</p>
+      <div class="hero-actions">
+        <a href="#menu" class="btn btn-primary">🍗 Voir le menu</a>
+        <a href="#presentation" class="btn btn-outline">En savoir plus</a>
+        <a href="https://www.ubereats.com/fr/store/crousty-game-rillieux/iRzGfXzWW3a9_jpa6ByXCg?diningMode=DELIVERY&sc=SEARCH_SUGGESTION" target="_blank" class="btn btn-outline">🛵 Uber Eats</a>
+      </div>
+    </div>
+    <div class="scroll-indicator">
+      <span>SCROLL</span>
+      <div class="line"></div>
+    </div>
+  </section>
+
+  <!-- PRESENTATION -->
+  <section id="presentation">
+    <div class="pres-visual">
+      <img src="crousty-img.jpg" alt="Crousty Game - Poulet croustillant">
+      <div class="overlay-grad"></div>
+      <div class="badge-container">
+        <div class="pres-badge">
+          <span class="n">4,4</span>
+          <span class="l">★ NOTE<br>MOYENNE</span>
+        </div>
+        <div class="pres-badge">
+          <span class="n">470+</span>
+          <span class="l">AVIS<br>CLIENTS</span>
+        </div>
+        <div class="pres-badge">
+          <span class="n">11H15</span>
+          <span class="l">OUVERT<br>TOUS LES JOURS</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="section-tag">📍 PRÉSENTATION</div>
+      <h2 class="section-title">LE TEMPLE DU POULET <span>CROUSTILLANT</span></h2>
+      <p class="section-desc large">
+        <strong style="color:#EDE3D9;">Crousty Game - Rillieux</strong> est un restaurant de fast-food halal incontournable situé au cœur de Rillieux-la-Pape. Spécialisé dans le poulet croustillant, l'établissement propose une expérience culinaire originale mêlant saveurs tex-mex, africaines et inspirations street-food modernes.
+      </p>
+      <p class="section-desc" style="margin-top:12px;">
+        Ouvert tous les jours de <strong style="color:#EDE3D9;">11h15 à 23h00</strong>, le restaurant accueille ses clients sur place, à emporter ou en livraison via Uber Eats, pour profiter de ses spécialités à tout moment.
+      </p>
+      <div class="pres-features">
+        <div class="pres-feat">
+          <div class="icon">🥩</div>
+          <div>
+            <h4>100% Halal</h4>
+            <p>Viande halal certifiée, préparée avec des épices secrètes pour un croustillant parfait à chaque bouchée.</p>
+          </div>
+        </div>
+        <div class="pres-feat">
+          <div class="icon">🍗</div>
+          <div>
+            <h4>Poulet découpé à la minute</h4>
+            <p>Des plats généreux à base de riz accompagnés de poulet croustillant découpé minute, sublimés par des sauces savoureuses.</p>
+          </div>
+        </div>
+        <div class="pres-feat">
+          <div class="icon">🎮</div>
+          <div>
+            <h4>Identité Gaming</h4>
+            <p>Un univers moderne et immersif qui s'inspire du gaming pour offrir une expérience différente des fast-food traditionnels.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONCEPT -->
+  <section id="concept">
+    <div class="section-tag">🎮 CONCEPT</div>
+    <h2 class="section-title">GAMING & <span>STREET-FOOD</span></h2>
+    <p class="section-desc" style="margin:12px auto 0;text-align:center;">
+      Crousty Game se distingue par son concept unique où l'univers du gaming rencontre la street-food de qualité.
+    </p>
+    <div class="concept-grid">
+      <div class="concept-card">
+        <span class="icon">🍗</span>
+        <h3>POULET CROUSTILLANT</h3>
+        <p>Mariné et pané à la perfection, notre poulet est croustillant à l'extérieur et tendre à l'intérieur. Un savoir-faire unique.</p>
+      </div>
+      <div class="concept-card">
+        <span class="icon">🌶️</span>
+        <h3>FUSION DE SAVEURS</h3>
+        <p>Un mariage audacieux entre le tex-mex, les épices africaines et les classiques de la street-food moderne.</p>
+      </div>
+      <div class="concept-card">
+        <span class="icon">🎮</span>
+        <h3>AMBIANCE GAMING</h3>
+        <p>Une identité visuelle immersive inspirée du jeu vidéo pour une expérience moderne et décontractée.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MENU -->
+  <section id="menu">
+    <div class="section-tag">🍽️ LA CARTE</div>
+    <h2 class="section-title">NOS <span>INCONTOURNABLES</span></h2>
+    <p class="section-desc" style="margin:12px auto 0;text-align:center;">
+      Des plats généreux, du poulet croustillant minute, des sauces onctueuses et des toppings gourmands.
+    </p>
+
+    <div class="menu-intro">
+      <div class="menu-card">
+        <span class="menu-popular">🔥 BEST-SELLER</span>
+        <img class="menu-card-img" src="crousty-img.jpg" alt="Crousty Deal">
+        <h3>CROUSTY DEAL</h3>
+        <div class="price">10,00 €</div>
+        <p>Riz parfumé, morceaux de poulet croustillants, sauces onctueuses et oignons frits. Le roi de la carte !</p>
+        <div class="menu-tags"><span>RIZ</span><span>TENDERS</span><span>OIGNONS FRITS</span><span>SAUCE</span></div>
+      </div>
+
+      <div class="menu-card">
+        <img class="menu-card-img" src="crousty-original.jpg" alt="Crousty Original">
+        <h3>CROUSTY ORIGINAL</h3>
+        <div class="price">9,00 €</div>
+        <p>La recette classique : tenders croustillants, sauce crousty et sweet chili. Un concentré de saveurs.</p>
+        <div class="menu-tags"><span>TENDERS</span><span>SAUCE CROUSTY</span><span>SWEET CHILI</span></div>
+      </div>
+
+      <div class="menu-card">
+        <img class="menu-card-img" src="crousty-green.jpg" alt="Crousty Green">
+        <h3>CROUSTY GREEN</h3>
+        <div class="price">10,00 €</div>
+        <p>Poulet croustillant, salade fraîcheur, sauce verte signature et riz. Le choix léger et savoureux.</p>
+        <div class="menu-tags"><span>SALADE</span><span>POULET</span><span>SAUCE VERTE</span><span>RIZ</span></div>
+      </div>
+
+      <div class="menu-card">
+        <img class="menu-card-img" src="crousty-boursin.jpg" alt="Crousty Boursin">
+        <h3>CROUSTY BOURSIN</h3>
+        <div class="price">10,00 €</div>
+        <p>Tenders croustillants nappés d'une onctueuse sauce au boursin, riz et oignons frits. Une tuerie !</p>
+        <div class="menu-tags"><span>BOURSIN</span><span>TENDERS</span><span>RIZ</span><span>OIGNONS FRITS</span></div>
+      </div>
+    </div>
+
+    <div class="menu-variants">
+      <div class="variant-card">
+        <img src="variant-tenders.jpg" alt="Tenders">
+        <div class="text">
+          <h4>TENDERS</h4>
+          <p>Poulet croustillant tenders</p>
+        </div>
+      </div>
+      <div class="variant-card">
+        <img src="variant-gratine.jpg" alt="Gratiné">
+        <div class="text">
+          <h4>GRATINÉ</h4>
+          <p>Supplément fromage gratiné</p>
+        </div>
+      </div>
+      <div class="variant-card">
+        <img src="variant-sides.jpg" alt="Sides">
+        <div class="text">
+          <h4>SIDES</h4>
+          <p>Tenders, frites, accompagnements</p>
+        </div>
+      </div>
+      <div class="variant-card">
+        <img src="variant-dessert.jpg" alt="Dessert">
+        <div class="text">
+          <h4>DESSERT</h4>
+          <p>Pour finir en douceur</p>
+        </div>
+      </div>
+      <div class="variant-card">
+        <img src="variant-boisson.jpg" alt="Boisson">
+        <div class="text">
+          <h4>BOISSON</h4>
+          <p>Sodas, sirops & boissons fraîches</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEWS -->
+  <section id="reviews">
+    <div class="section-tag">⭐ AVIS</div>
+    <h2 class="section-title">ILS ONT <span>CRAQUÉ</span></h2>
+    <p class="section-desc" style="margin:12px auto 0;text-align:center;">
+      Plus de 470 clients nous font confiance. Voici ce qu'ils pensent de nous.
+    </p>
+
+    <div class="reviews-grid">
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <blockquote>"Le Crousty Deal est juste incroyable ! Le poulet est super croustillant et les sauces sont délicieuses. Les portions sont généreuses, je recommande à 100%."</blockquote>
+        <div class="review-author">— SOFIANE</div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <blockquote>"Enfin un fast-food halal qui sort de l'ordinaire. La fusion tex-mex et africaine, c'est une tuerie ! Le rapport qualité/prix est excellent."</blockquote>
+        <div class="review-author">— AMINA</div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★☆</div>
+        <blockquote>"Service rapide et personnel agréable. Le poulet est vraiment croustillant et le riz parfaitement assaisonné. Je reviendrai sans hésiter."</blockquote>
+        <div class="review-author">— KARIM</div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <blockquote>"Mon nouveau spot préféré à Rillieux ! Le concept gaming est original et la nourriture est délicieuse. Les sauces maison sont incroyables."</blockquote>
+        <div class="review-author">— MEHDI</div>
+      </div>
+    </div>
+
+    <div class="review-summary">
+      <span class="num">4,4/5</span>
+      <div class="detail">
+        <span class="stars">★★★★★</span><br>
+        Basé sur plus de 470 avis
+      </div>
+      <div class="tags">
+        <span>👍 PORTIONS GÉNÉREUSES</span>
+        <span>🍗 POULET CROUSTILLANT</span>
+        <span>💰 QUALITÉ/PRIX</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section id="why">
+    <div class="section-tag">🚀 POURQUOI NOUS ?</div>
+    <h2 class="section-title">LE <span>CHOIX</span> CROUSTILLANT</h2>
+    <div class="why-grid">
+      <div class="why-card">
+        <span class="icon">🥩</span>
+        <h4>100% HALAL</h4>
+        <p>Fast-food halal de qualité, certifié et respectueux des traditions.</p>
+      </div>
+      <div class="why-card">
+        <span class="icon">🎮</span>
+        <h4>CONCEPT MODERNE</h4>
+        <p>Identité gaming immersive pour une expérience tendance et unique.</p>
+      </div>
+      <div class="why-card">
+        <span class="icon">🍗</span>
+        <h4>PORTIONS COPIEUSES</h4>
+        <p>Des plats généreux qui calment les plus grosses faims.</p>
+      </div>
+      <div class="why-card">
+        <span class="icon">💵</span>
+        <h4>PRIX ACCESSIBLES</h4>
+        <p>Un excellent rapport qualité/prix dès 11,90 €.</p>
+      </div>
+      <div class="why-card">
+        <span class="icon">🛵</span>
+        <h4>LIVRAISON & À EMPORTER</h4>
+        <p>Disponible sur Uber Eats, à emporter ou sur place.</p>
+      </div>
+      <div class="why-card">
+        <span class="icon">👨‍👩‍👧‍👧</span>
+        <h4>POUR TOUS</h4>
+        <p>Idéal entre amis, en famille ou pour un repas rapide et gourmand.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- INFOS -->
+  <section id="infos">
+    <div class="info-card">
+      <h3>📍 ADRESSE & CONTACT</h3>
+      <div class="info-row">
+        <div class="icon">📍</div>
+        <div class="text"><strong>62 Avenue de l'Europe</strong><br>69140 Rillieux-la-Pape</div>
+      </div>
+      <div class="info-row">
+        <div class="icon">🕐</div>
+        <div class="text"><strong>Tous les jours</strong><br>de 11h15 à 23h00</div>
+      </div>
+      <div class="info-row">
+        <div class="icon">🛵</div>
+        <div class="text">Disponible sur <strong>Uber Eats</strong> — Livraison & à emporter</div>
+      </div>
+      <div class="info-row">
+        <div class="icon">⭐</div>
+        <div class="text">Note : <strong>4,4/5</strong> (470+ avis)</div>
+      </div>
+      <div class="info-row">
+        <div class="icon">💳</div>
+        <div class="text">Paiements acceptés : CB, espèces, tickets restaurant</div>
+      </div>
+      <div class="info-badge">🎮 CONCEPT GAMING & STREET-FOOD FUSION</div>
+    </div>
+
+    <div class="info-card">
+      <h3>🕐 HORAIRES</h3>
+      <div class="hours-grid">
+        <span class="day">LUNDI</span><span class="time">11h15 – 23h00</span>
+        <span class="day">MARDI</span><span class="time">11h15 – 23h00</span>
+        <span class="day">MERCREDI</span><span class="time">11h15 – 23h00</span>
+        <span class="day">JEUDI</span><span class="time">11h15 – 23h00</span>
+        <span class="day">VENDREDI</span><span class="time">11h15 – 23h00</span>
+        <span class="day">SAMEDI</span><span class="time">11h15 – 23h00</span>
+        <span class="day">DIMANCHE</span><span class="time">11h15 – 23h00</span>
+      </div>
+      <div style="margin-top:20px;padding:14px 18px;background:rgba(255,79,216,0.06);border:2px solid rgba(255,79,216,0.08);">
+        <span style="color:#FF4FD8;font-family:'Press Start 2P',cursive;font-size:8px;">💡 OUVERT 7J/7</span>
+        <span style="color:#888;font-family:'Space Mono',monospace;font-size:12px;margin-left:8px;">— Même le dimanche !</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <div class="map-section">
+    <div class="section-tag" style="margin-bottom:20px;display:inline-block;">🗺️ NOUS TROUVER</div>
+    <div class="map-container">
+      <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d11052.107705977447!2d4.881309!3d45.820681!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x47f4c0b0b0b0b0b0%3A0x0!2s62%20Avenue%20de%20l&#39;Europe%2C%2069140%20Rillieux-la-Pape!5e0!3m2!1sfr!2sfr!4v1" allowfullscreen loading="lazy"></iframe>
+    </div>
+  </div>
+
+  <!-- GALERIE -->
+  <section id="galerie">
+    <div class="section-tag">📸 GALERIE</div>
+    <h2 class="section-title">VOIR C'EST <span>CRAQUER</span></h2>
+    <p class="section-desc" style="margin:12px auto 0;text-align:center;">
+      Suivez-nous sur Instagram pour plus de croustillant au quotidien.
+    </p>
+    <div class="galerie-grid">
+      <div class="galerie-item">
+        <img src="variant-tenders.jpg" alt="Tenders">
+        <div class="overlay">TENDERS</div>
+      </div>
+      <div class="galerie-item">
+        <img src="variant-gratine.jpg" alt="Gratiné">
+        <div class="overlay">GRATINÉ</div>
+      </div>
+      <div class="galerie-item">
+        <img src="variant-sides.jpg" alt="Sides">
+        <div class="overlay">SIDES</div>
+      </div>
+      <div class="galerie-item">
+        <img src="variant-dessert.jpg" alt="Dessert">
+        <div class="overlay">DESSERT</div>
+      </div>
+      <div class="galerie-item">
+        <img src="variant-boisson.jpg" alt="Boisson">
+        <div class="overlay">BOISSON</div>
+      </div>
+      <div class="galerie-item">
+        <img src="variant-sauce.jpg" alt="Sauces">
+        <div class="overlay">SAUCES</div>
+      </div>
+      <div class="galerie-item">
+        <img src="crousty-original.jpg" alt="Best-Sellers">
+        <div class="overlay">BEST-SELLERS</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <div class="cta-section" id="commander">
+    <div class="cta-floating">
+      <span class="cf cf1">🍗</span>
+      <span class="cf cf2">🧀</span>
+      <span class="cf cf3">🔥</span>
+      <span class="cf cf4">🥤</span>
+      <span class="cf cf5">🍟</span>
+      <span class="cf cf6">🎮</span>
+    </div>
+    <h2>🍗 T'AS FAIM ? <span>COMMANDE</span> MAINTENANT !</h2>
+    <p>Le croustillant n'attend pas. Commandez sur Uber Eats ou passez nous voir, on vous prépare ça minute !</p>
+    <a href="https://www.ubereats.com/fr/store/crousty-game-rillieux/iRzGfXzWW3a9_jpa6ByXCg?diningMode=DELIVERY&sc=SEARCH_SUGGESTION" target="_blank" class="btn btn-primary">🛵 COMMANDER SUR UBER EATS</a>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>© 2026 <a href="#">Crousty Game - Rillieux</a> — 62 Avenue de l'Europe, 69140 Rillieux-la-Pape</p>
+    <p style="margin-top:4px;">🍗 Halal · Fusion · Gaming 🎮 — Ouvert 7j/7 de 11h15 à 23h00</p>
+  </footer>
+
+  <!-- FLOATING CTA -->
+  <div class="float-cta">
+    <a href="#" class="scroll-top" title="Haut de page">↑</a>
+    <a href="https://www.ubereats.com/fr/store/crousty-game-rillieux/iRzGfXzWW3a9_jpa6ByXCg?diningMode=DELIVERY&sc=SEARCH_SUGGESTION" target="_blank" class="uber">🛵 UBER EATS</a>
+  </div>
+
+  <script>
+    // Logo particle system
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+
+    function resizeCanvas() {
+      W = canvas.width = canvas.parentElement.offsetWidth;
+      H = canvas.height = canvas.parentElement.offsetHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const particles = [];
+    const COLORS = ['#FF4FD8', '#FF66CC', '#A64AC9', '#EDE3D9'];
+
+    function spawnParticle() {
+      const logo = document.querySelector('.hero-logo-block');
+      if (!logo) return;
+      const rect = logo.getBoundingClientRect();
+      const heroRect = canvas.parentElement.getBoundingClientRect();
+      const cx = rect.left - heroRect.left + rect.width / 2;
+      const cy = rect.top - heroRect.top + rect.height / 2;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.3 + Math.random() * 0.6;
+      const size = 2 + Math.random() * 4;
+      particles.push({
+        x: cx + (Math.random() - 0.5) * rect.width * 0.5,
+        y: cy + (Math.random() - 0.5) * rect.height * 0.5,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 0.3,
+        size: size,
+        life: 1,
+        decay: 0.008 + Math.random() * 0.008,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.05,
+      });
+    }
+
+    function updateParticles() {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.008;
+        p.vx *= 0.99;
+        p.life -= p.decay;
+        p.rot += p.rotSpeed;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.min(p.life * 1.5, 0.7);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 6;
+        const s = p.size * p.life;
+        ctx.fillRect(-s/2, -s/2, s, s);
+        ctx.restore();
+      }
+    }
+
+    let frame = 0;
+    function animateParticles() {
+      frame++;
+      if (frame % 3 === 0) spawnParticle();
+      if (frame % 5 === 0) spawnParticle();
+      updateParticles();
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    document.addEventListener('mousemove', e => {
+      const glow = document.getElementById('cursor-glow');
+      if (glow) {
+        glow.style.left = e.clientX + 'px';
+        glow.style.top = e.clientY + 'px';
+      }
+      const grid = document.querySelector('.grid-layer');
+      if (grid) {
+        const x = (e.clientX / window.innerWidth - 0.5) * 2;
+        const y = (e.clientY / window.innerHeight - 0.5) * 2;
+        grid.style.transform = 'rotateX(65deg) translateZ(-300px) translate(' + (x * 10) + 'px, ' + (y * 10) + 'px)';
+      }
+      const orbs = document.querySelectorAll('.hero-3d-bg .orb');
+      orbs.forEach((orb, i) => {
+        const s = (i + 1) * 5;
+        orb.style.transform = 'translate(' + ((e.clientX / window.innerWidth - 0.5) * s) + 'px, ' + ((e.clientY / window.innerHeight - 0.5) * s) + 'px)';
+      });
+    });
+
+    // Mouse-reactive particles
+    const mc = document.getElementById('mouseParticles');
+    const mctx = mc.getContext('2d');
+    let mW, mH;
+    function resizeMouseCanvas() { mW = mc.width = mc.parentElement.offsetWidth; mH = mc.height = mc.parentElement.offsetHeight; }
+    resizeMouseCanvas();
+    window.addEventListener('resize', resizeMouseCanvas);
+    const mCOLORS = ['#FF4FD8', '#FF66CC', '#A64AC9', '#EDE3D9'];
+    const mouseParticles = [];
+    let mx = -100, my = -100;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    function spawnMouseParticle() {
+      const hero = mc.parentElement;
+      const rect = hero.getBoundingClientRect();
+      const lx = mx - rect.left, ly = my - rect.top;
+      if (lx < 0 || ly < 0 || lx > rect.width || ly > rect.height) return;
+      for (let i = 0; i < 2; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.5 + Math.random() * 1.5;
+        mouseParticles.push({
+          x: lx + (Math.random() - 0.5) * 10,
+          y: ly + (Math.random() - 0.5) * 10,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1,
+          size: 1.5 + Math.random() * 3,
+          life: 1,
+          decay: 0.015 + Math.random() * 0.015,
+          color: mCOLORS[Math.floor(Math.random() * mCOLORS.length)],
+        });
+      }
+    }
+    function updateMouseParticles() {
+      mctx.clearRect(0, 0, mW, mH);
+      for (let i = mouseParticles.length - 1; i >= 0; i--) {
+        const p = mouseParticles[i];
+        p.x += p.vx; p.y += p.vy;
+        p.vy += 0.05;
+        p.vx *= 0.98;
+        p.life -= p.decay;
+        if (p.life <= 0) { mouseParticles.splice(i, 1); continue; }
+        mctx.globalAlpha = p.life * 0.7;
+        mctx.fillStyle = p.color;
+        mctx.shadowColor = p.color;
+        mctx.shadowBlur = 8;
+        const s = p.size * p.life;
+        mctx.beginPath();
+        mctx.arc(p.x, p.y, s * 0.5, 0, Math.PI * 2);
+        mctx.fill();
+      }
+      mctx.shadowBlur = 0;
+    }
+    let mf = 0;
+    function animateMouseParticles() {
+      mf++;
+      if (mf % 2 === 0) spawnMouseParticle();
+      updateMouseParticles();
+      requestAnimationFrame(animateMouseParticles);
+    }
+    animateMouseParticles();
+
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 60);
+    });
+
+    const burger = document.getElementById('burger');
+    const navLinks = document.getElementById('navLinks');
+    burger.addEventListener('click', () => {
+      burger.classList.toggle('open');
+      navLinks.classList.toggle('open');
+    });
+    document.querySelectorAll('.nav-links a').forEach(link => {
+      link.addEventListener('click', () => {
+        burger.classList.remove('open');
+        navLinks.classList.remove('open');
+      });
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.opacity = '1';
+          entry.target.style.transform = 'translateY(0)';
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.menu-card, .review-card, .why-card, .concept-card, .pres-feat, .variant-card, .info-card, ').forEach((el, i) => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(30px)';
+      el.style.transition = 'opacity 0.6s ease ' + (0.05 * i) + 's, transform 0.6s ease ' + (0.05 * i) + 's';
+      observer.observe(el);
+    });
+  </script>
+
+</body>
+</html>
